@@ -9,9 +9,9 @@ const evidence = {
     labels: ['Monocular depth', 'Binocular depth', 'Binocular disparity → depth']
   },
   interventions: {
-    labels: ['Duplicated left', 'Single left', 'Zero right', 'Shuffled right', 'Correct stereo'],
-    depth: [7.40, 80.82, 79.70, 70.16, 94.51],
-    object: [8.18, 40.26, 39.81, 32.49, 64.43]
+    labels: ['Single left Iₗ', 'Duplicated left (Iₗ, Iₗ)', 'Correct stereo (Iₗ, Iᵣ)'],
+    depth: [80.82, 7.40, 94.51],
+    object: [40.26, 8.18, 64.43]
   },
   transfer: [
     ['Omni3D', 8.21], ['DA-2K', 2.37], ['OmniSpatial', 2.48],
@@ -79,16 +79,20 @@ splitButtons.forEach(button => button.addEventListener('click', () => {
 drawGeneralization('ood');
 
 function drawInterventions(metric) {
-  drawBars(document.getElementById('intervention-chart'), evidence.interventions.labels,
-    evidence.interventions[metric], 4,
-    `Right-view interventions: ${metric === 'depth' ? 'depth delta-1 percentage' : 'object-level average score'}. Axis: 0 to 100.`);
+  const {labels, [metric]: values} = evidence.interventions;
+  const context = metric === 'depth' ? 'Depth delta-1 percentage' : 'Object-level average score';
+  drawBars(document.getElementById('intervention-chart'), labels, values, 2, context);
 }
-document.getElementById('intervention-metric').addEventListener('change', event => drawInterventions(event.target.value));
+const metricButtons = [...document.querySelectorAll('[data-intervention-metric]')];
+metricButtons.forEach(button => button.addEventListener('click', () => {
+  setPressed(metricButtons, button);
+  drawInterventions(button.dataset.interventionMetric);
+}));
 drawInterventions('depth');
 
 // Qualitative panels are extracted without altering the figure's colors.
-const depthLabels = ['RGB input', 'Ground truth', 'StereoVLM-2B · stereo', 'StereoVLM-2B · monocular'];
-const depthAlts = ['Observed scene', 'Reference depth reconstruction', 'Stereo-conditioned depth prediction', 'Single-view depth prediction'];
+const depthLabels = ['RGB input', 'Ground truth', 'StereoVLM-2B · stereo', 'StereoVLM-2B · monocular', 'DepthVLM-4B'];
+const depthAlts = ['Observed scene', 'Reference depth reconstruction', 'Stereo-conditioned depth prediction', 'Single-view depth prediction', 'DepthVLM-4B depth prediction'];
 const sceneNames = { 0: 'DROID robot tabletop', 2: 'Xperience-10M workbench', 4: 'Out-of-domain conference room' };
 function drawDepthGallery(scene) {
   const gallery = document.getElementById('depth-gallery');
