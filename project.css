@@ -476,3 +476,7 @@
 .results-group #results .table-block, #transfer > .figure-block { margin-top:12px; }
 .visualization-group > #qualitative { padding-top:0; }
 @media(max-width:760px) { .results-group { --experiment-gap:24px; } }
+
+/* Keep full-color paper comparisons readable in dark mode. */
+[data-theme=dark] #qualitative .paper-figure, [data-theme=dark] #single-view .paper-figure { background:#fff; }
+[data-theme=dark] #qualitative .paper-figure img, [data-theme=dark] #single-view .paper-figure img { mix-blend-mode:normal; display:block; }
