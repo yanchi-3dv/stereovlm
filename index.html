@@ -10,12 +10,18 @@
   <link rel="preload" href="assets/chakra-bold.ttf" as="font" type="font/ttf" crossorigin>
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('stereovlm-theme')==='dark'?'dark':'light'}catch(e){}</script>
   <link rel="stylesheet" href="styles.css?v=warm-background">
-  <link rel="stylesheet" href="project.css?v=dark-figures-readable">
+  <link rel="stylesheet" href="project.css?v=scene-hash">
   <script src="assets/table-point-cloud.js?v=20261103-table-focus" defer></script>
   <script src="geometry.js?v=d62b6ba643ae" defer></script>
   <script src="assets/depth-gallery-data.js?v=depthvlm-gallery" defer></script>
   <script src="app.js?v=transfer-paper-tables" defer></script>
   <script src="article.js?v=8133b32f2258" defer></script>
+  <link rel="stylesheet" href="assets/paired-depth/viewer.css?v=aligned-pairs">
+  <script defer src="assets/paired-depth/viewer.js?v=inline-pairs"></script>
+  <link rel="stylesheet" href="assets/gripper-cloud/style.css?v=scene-selector">
+  <script defer src="assets/gripper-cloud/gripper.js"></script>
+  <script defer src="assets/gripper-cloud/more/clouds.js"></script>
+  <script defer src="assets/gripper-cloud/viewer.js?v=scene-reentry"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -33,15 +39,17 @@
 <div class="hero-links"><a class="primary-resource" href="https://arxiv.org/abs/2611.27915" target="_blank" rel="noopener">Paper ↗</a><a class="resource-placeholder" role="link" aria-disabled="true" data-resource="code">Code ↗</a><a class="resource-placeholder" role="link" aria-disabled="true" data-resource="models">Models ↗</a><a href="#benchmark">Stereo3D-Bench</a><a href="#citation">BibTeX</a></div>
 </div></header>
 
-<section class="article-section abstract-section" id="overview"><div class="reading"><h2 class="paper-section-title">Abstract</h2><p>Vision-language models exhibit strong semantic understanding but remain limited in metric 3D spatial reasoning. We introduce <strong class="model-name">StereoVLM</strong>, a geometry-aware binocular vision-language model that learns from calibrated stereo observations through hierarchical supervision, spanning cross-view correspondence and disparity, calibration-conditioned metric depth, and semantic spatial reasoning. We also introduce <strong class="model-name">Stereo3D-Bench</strong>, which evaluates eight tasks from point-level geometry to object-level spatial reasoning. StereoVLM-8B achieves 95.17% depth accuracy (δ₁) and a 66.98 object-level average. Disparity supervision improves depth generalization to unseen environments, while controlled interventions verify the importance of valid cross-view geometry. Stereo instruction tuning further yields average gains of 3.54 points across five spatial benchmarks and 4.3 percentage points in RoboCasa manipulation success.</p></div></section>
 <section class="depth-demo figure-block" id="toy-hamburger-demo" aria-label="StereoVLM video demonstration">
   <video controls autoplay muted loop playsinline preload="auto" width="1920" height="1080"
-         poster="assets/toy-hamburger-poster.jpg?v=first-frame" aria-label="StereoVLM demonstration">
-    <source src="assets/toy-hamburger.mp4?v=no-wordmark" type="video/mp4">
-    <a href="assets/toy-hamburger.mp4?v=no-wordmark">Watch the demo</a>
+         poster="assets/stereovlm-project-inter-poster.jpg?v=prompt2" aria-label="StereoVLM demonstration">
+    <source src="assets/stereovlm-project-inter.mp4?v=prompt2" type="video/mp4">
+    <a href="assets/stereovlm-project-inter.mp4?v=prompt2">Watch the demo</a>
   </video>
   <p class="figure-caption">StereoVLM understands metric 3D geometry from binocular images, supporting stereo matching, metric depth estimation, and language-grounded 3D localization.</p>
 </section>
+
+<section class="article-section abstract-section" id="overview"><div class="reading"><h2 class="paper-section-title">Abstract</h2><p>Vision-language models exhibit strong semantic understanding but remain limited in metric 3D spatial reasoning. We introduce <strong class="model-name">StereoVLM</strong>, a geometry-aware binocular vision-language model that learns from calibrated stereo observations through hierarchical supervision, spanning cross-view correspondence and disparity, calibration-conditioned metric depth, and semantic spatial reasoning. We also introduce <strong class="model-name">Stereo3D-Bench</strong>, which evaluates eight tasks from point-level geometry to object-level spatial reasoning. StereoVLM-8B achieves 95.17% depth accuracy (δ₁) and a 66.98 object-level average. Disparity supervision improves depth generalization to unseen environments, while controlled interventions verify the importance of valid cross-view geometry. Stereo instruction tuning further yields average gains of 3.54 points across five spatial benchmarks and 4.3 percentage points in RoboCasa manipulation success.</p></div></section>
+
 
 
 <section class="article-section" id="benchmark"><div class="reading"><h2 class="paper-section-title">Stereo3D-Bench</h2><p>Existing spatial reasoning benchmarks primarily focus on monocular or multi-view inputs, leaving binocular geometry largely unexplored. To fill this gap, we introduce Stereo3D-Bench.</p></div>
@@ -91,9 +99,142 @@ Provide the 3D OBB for the silver toaster in the left stereo image. Answer with 
 </section>
 <section class="article-section results-group visualization-group" id="visualization" aria-labelledby="visualization-title"><div class="reading"><h2 class="paper-section-title" id="visualization-title">Visualization</h2></div>
 <section class="article-section" id="qualitative"><div class="reading"><p class="result-description"><strong>Qualitative results on Stereo3D-Bench.</strong> StereoVLM-2B recovers sharper object boundaries and more accurate foreground geometry than DepthVLM-4B and DepthLM-13B.</p></div><div class="figure-block monocular-comparison" id="monocular-comparison">
-<figure class="paper-figure"><img src="assets/monocular-depth-comparison.png" width="2400" height="946" loading="lazy" decoding="async" alt="Four depth comparison examples from DROID and Xperience-10M, showing left RGB images, ground truth, StereoVLM-2B, DepthVLM-4B and DepthLM-13B."></figure>
+<div class="gc-picker">
+  <div class="gc-tabs" role="tablist" aria-label="Comparison scene">
+  <button type="button" role="tab" id="gc-tab-work-surface" aria-controls="gc-panel-work-surface" aria-selected="true" tabindex="0"><span class="scene-hash" aria-hidden="true">#</span>Craft table</button>
+  <button type="button" role="tab" id="gc-tab-gripper" aria-controls="gc-panel-gripper" aria-selected="false" tabindex="-1"><span class="scene-hash" aria-hidden="true">#</span>Robot gripper</button>
+  <button type="button" role="tab" id="gc-tab-table" aria-controls="gc-panel-table" aria-selected="false" tabindex="-1"><span class="scene-hash" aria-hidden="true">#</span>Checkered table</button>
+  <button type="button" role="tab" id="gc-tab-drawer" aria-controls="gc-panel-drawer" aria-selected="false" tabindex="-1"><span class="scene-hash" aria-hidden="true">#</span>Shelf</button>
+  </div>
+</div>
+<div class="gc-cloud" data-scene="work-surface" data-table-pitch="-0.92747" data-table-pivot-z="0.65224" role="tabpanel" id="gc-panel-work-surface" aria-labelledby="gc-tab-work-surface">
+  <div class="gc-pair">
+    <div class="gc-column">
+      <figure><figcaption>Reference depth</figcaption><img src="assets/gripper-cloud/more/work-surface/ref.webp" width="645" height="304" loading="lazy" alt="Craft table, reference depth"></figure>
+      <figure><figcaption>Left RGB image</figcaption><img src="assets/gripper-cloud/more/work-surface/left.webp" width="645" height="304" loading="lazy" alt="Craft table, left camera image"></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>StereoVLM-2B</figcaption><img src="assets/gripper-cloud/more/work-surface/ours.webp" width="645" height="304" loading="lazy" alt="Craft table, StereoVLM-2B depth map"></figure>
+      <figure><figcaption>StereoVLM-2B</figcaption><div class="gc-viewport"><canvas data-model="ours" tabindex="0" aria-label="StereoVLM-2B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthVLM-4B</figcaption><img src="assets/gripper-cloud/more/work-surface/dvlm.webp" width="645" height="304" loading="lazy" alt="Craft table, DepthVLM-4B depth map"></figure>
+      <figure><figcaption>DepthVLM-4B</figcaption><div class="gc-viewport"><canvas data-model="dvlm" tabindex="0" aria-label="DepthVLM-4B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthLM-13B</figcaption><img src="assets/gripper-cloud/more/work-surface/dlm.webp" width="645" height="304" loading="lazy" alt="Craft table, DepthLM-13B depth map"></figure>
+      <figure><figcaption>DepthLM-13B</figcaption><div class="gc-viewport"><canvas data-model="dlm" tabindex="0" aria-label="DepthLM-13B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+  </div>
+</div>
+<div class="gc-cloud" data-scene="gripper" data-table-pitch="-0.48751" data-table-pivot-z="0.71059" role="tabpanel" id="gc-panel-gripper" aria-labelledby="gc-tab-gripper" hidden>
+  <div class="gc-pair">
+    <div class="gc-column">
+      <figure><figcaption>Reference depth</figcaption><img src="assets/gripper-cloud/ref.webp" width="645" height="304" loading="lazy" alt="Robot gripper, reference depth"></figure>
+      <figure><figcaption>Left RGB image</figcaption><img src="assets/gripper-cloud/left.webp" width="645" height="304" loading="lazy" alt="Robot gripper, left camera image"></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>StereoVLM-2B</figcaption><img src="assets/gripper-cloud/ours.webp" width="645" height="304" loading="lazy" alt="Robot gripper, StereoVLM-2B depth map"></figure>
+      <figure><figcaption>StereoVLM-2B</figcaption><div class="gc-viewport"><canvas data-model="ours" tabindex="0" aria-label="StereoVLM-2B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthVLM-4B</figcaption><img src="assets/gripper-cloud/dvlm.webp" width="645" height="304" loading="lazy" alt="Robot gripper, DepthVLM-4B depth map"></figure>
+      <figure><figcaption>DepthVLM-4B</figcaption><div class="gc-viewport"><canvas data-model="dvlm" tabindex="0" aria-label="DepthVLM-4B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthLM-13B</figcaption><img src="assets/gripper-cloud/dlm.webp" width="645" height="304" loading="lazy" alt="Robot gripper, DepthLM-13B depth map"></figure>
+      <figure><figcaption>DepthLM-13B</figcaption><div class="gc-viewport"><canvas data-model="dlm" tabindex="0" aria-label="DepthLM-13B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+  </div>
+</div>
+<div class="gc-cloud" data-scene="table" role="tabpanel" id="gc-panel-table" aria-labelledby="gc-tab-table" hidden>
+  <div class="gc-pair">
+    <div class="gc-column">
+      <figure><figcaption>Reference depth</figcaption><img src="assets/gripper-cloud/more/table/ref.webp" width="645" height="304" loading="lazy" alt="Checkered table, reference depth"></figure>
+      <figure><figcaption>Left RGB image</figcaption><img src="assets/gripper-cloud/more/table/left.webp" width="645" height="304" loading="lazy" alt="Checkered table, left camera image"></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>StereoVLM-2B</figcaption><img src="assets/gripper-cloud/more/table/ours.webp" width="645" height="304" loading="lazy" alt="Checkered table, StereoVLM-2B depth map"></figure>
+      <figure><figcaption>StereoVLM-2B</figcaption><div class="gc-viewport"><canvas data-model="ours" tabindex="0" aria-label="StereoVLM-2B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthVLM-4B</figcaption><img src="assets/gripper-cloud/more/table/dvlm.webp" width="645" height="304" loading="lazy" alt="Checkered table, DepthVLM-4B depth map"></figure>
+      <figure><figcaption>DepthVLM-4B</figcaption><div class="gc-viewport"><canvas data-model="dvlm" tabindex="0" aria-label="DepthVLM-4B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthLM-13B</figcaption><img src="assets/gripper-cloud/more/table/dlm.webp" width="645" height="304" loading="lazy" alt="Checkered table, DepthLM-13B depth map"></figure>
+      <figure><figcaption>DepthLM-13B</figcaption><div class="gc-viewport"><canvas data-model="dlm" tabindex="0" aria-label="DepthLM-13B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+  </div>
+</div>
+<div class="gc-cloud" data-scene="drawer" role="tabpanel" id="gc-panel-drawer" aria-labelledby="gc-tab-drawer" hidden>
+  <div class="gc-pair">
+    <div class="gc-column">
+      <figure><figcaption>Reference depth</figcaption><img src="assets/gripper-cloud/more/drawer/ref.webp" width="645" height="304" loading="lazy" alt="Shelf, reference depth"></figure>
+      <figure><figcaption>Left RGB image</figcaption><img src="assets/gripper-cloud/more/drawer/left.webp" width="645" height="304" loading="lazy" alt="Shelf, left camera image"></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>StereoVLM-2B</figcaption><img src="assets/gripper-cloud/more/drawer/ours.webp" width="645" height="304" loading="lazy" alt="Shelf, StereoVLM-2B depth map"></figure>
+      <figure><figcaption>StereoVLM-2B</figcaption><div class="gc-viewport"><canvas data-model="ours" tabindex="0" aria-label="StereoVLM-2B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthVLM-4B</figcaption><img src="assets/gripper-cloud/more/drawer/dvlm.webp" width="645" height="304" loading="lazy" alt="Shelf, DepthVLM-4B depth map"></figure>
+      <figure><figcaption>DepthVLM-4B</figcaption><div class="gc-viewport"><canvas data-model="dvlm" tabindex="0" aria-label="DepthVLM-4B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+    <div class="gc-column">
+      <figure><figcaption>DepthLM-13B</figcaption><img src="assets/gripper-cloud/more/drawer/dlm.webp" width="645" height="304" loading="lazy" alt="Shelf, DepthLM-13B depth map"></figure>
+      <figure><figcaption>DepthLM-13B</figcaption><div class="gc-viewport"><canvas data-model="dlm" tabindex="0" aria-label="DepthLM-13B point cloud. Drag to orbit, scroll to zoom, or shift-drag to pan. Arrow keys rotate; plus and minus zoom."></canvas><span class="gc-rotate-cue" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 4 7 4-7 4-7-4 7-4Zm-7 4v8l7 4 7-4V8m-7 4v8"/><path d="M6 15c-2 1-3 2.4-3 3.8 0 3.3 5.8 6 13 6s13-2.7 13-6c0-1.4-1-2.8-3-3.8M10.5 21.5l4.5 3.4-4.6 3.1"/></svg></span></div></figure>
+    </div>
+  </div>
+</div>
     </div></section>
-<section class="article-section comparison-section" id="single-view"><div class="reading"><p class="result-description"><strong>Single-view depth after stereo training.</strong> StereoVLM-2B can estimate depth from the left image alone. With both views, the same model recovers finer geometric detail.</p></div><div class="figure-block"><figure class="paper-figure"><img src="assets/depth-comparison-trimmed.webp" width="1950" height="1146" loading="lazy" decoding="async" alt="Six scenes comparing RGB input, ground truth, StereoVLM-2B stereo and monocular predictions, and DepthVLM-4B across DROID, Xperience-10M and out-of-domain environments."></figure></div></section>
+<section class="article-section comparison-section" id="single-view" aria-labelledby="pd-title">
+  <div class="reading"><p class="result-description"><strong id="pd-title">Single-view depth after stereo training.</strong> StereoVLM-2B can also estimate depth from the left image alone. With both views, the same model recovers finer geometric detail.</p></div>
+  <div class="figure-block">
+    <div class="pd-viewer">
+      <div class="pd-pair" data-scene="gripper" role="group" aria-labelledby="pd-name-gripper">
+        <h3 id="pd-name-gripper"><span class="scene-hash" aria-hidden="true">#</span>Robot gripper</h3>
+        <figure><img src="assets/paired-depth/gripper-rgb.webp" width="648" height="307" loading="lazy" alt="Robot gripper, left camera image"><figcaption>Left RGB image</figcaption></figure>
+        <figure><div class="pd-maps" data-compare="input">
+          <div class="pd-layer pd-right"><img class="pd-mono" src="assets/paired-depth/gripper-mono.webp" width="648" height="307" loading="lazy" alt="Robot gripper, depth predicted from the left image alone"><span class="pd-label">Mono</span></div>
+          <div class="pd-layer pd-left"><img class="pd-stereo" src="assets/paired-depth/gripper-stereo.webp" width="648" height="307" loading="lazy" alt="Robot gripper, depth predicted from the stereo pair"><span class="pd-label">Stereo</span></div>
+          <input class="pd-slider" type="range" min="0" max="100" value="50" step="1" aria-label="StereoVLM stereo versus monocular divider for Robot gripper" hidden>
+          <span class="pd-divider" aria-hidden="true"><span class="pd-grip">‹ ›</span></span>
+        </div><figcaption>StereoVLM</figcaption></figure>
+      </div>
+      <div class="pd-pair" data-scene="checkered-table" role="group" aria-labelledby="pd-name-checkered-table">
+        <h3 id="pd-name-checkered-table"><span class="scene-hash" aria-hidden="true">#</span>Checkered table</h3>
+        <figure><img src="assets/paired-depth/checkered-table-rgb.webp" width="648" height="307" loading="lazy" alt="Checkered table, left camera image"><figcaption>Left RGB image</figcaption></figure>
+        <figure><div class="pd-maps" data-compare="input">
+          <div class="pd-layer pd-right"><img class="pd-mono" src="assets/paired-depth/checkered-table-mono.webp" width="648" height="307" loading="lazy" alt="Checkered table, depth predicted from the left image alone"><span class="pd-label">Mono</span></div>
+          <div class="pd-layer pd-left"><img class="pd-stereo" src="assets/paired-depth/checkered-table-stereo.webp" width="648" height="307" loading="lazy" alt="Checkered table, depth predicted from the stereo pair"><span class="pd-label">Stereo</span></div>
+          <input class="pd-slider" type="range" min="0" max="100" value="50" step="1" aria-label="StereoVLM stereo versus monocular divider for Checkered table" hidden>
+          <span class="pd-divider" aria-hidden="true"><span class="pd-grip">‹ ›</span></span>
+        </div><figcaption>StereoVLM</figcaption></figure>
+      </div>
+      <div class="pd-pair" data-scene="work-surface" role="group" aria-labelledby="pd-name-work-surface">
+        <h3 id="pd-name-work-surface"><span class="scene-hash" aria-hidden="true">#</span>Craft table</h3>
+        <figure><img src="assets/paired-depth/work-surface-rgb.webp" width="648" height="307" loading="lazy" alt="Craft table, left camera image"><figcaption>Left RGB image</figcaption></figure>
+        <figure><div class="pd-maps" data-compare="input">
+          <div class="pd-layer pd-right"><img class="pd-mono" src="assets/paired-depth/work-surface-mono.webp" width="648" height="307" loading="lazy" alt="Craft table, depth predicted from the left image alone"><span class="pd-label">Mono</span></div>
+          <div class="pd-layer pd-left"><img class="pd-stereo" src="assets/paired-depth/work-surface-stereo.webp" width="648" height="307" loading="lazy" alt="Craft table, depth predicted from the stereo pair"><span class="pd-label">Stereo</span></div>
+          <input class="pd-slider" type="range" min="0" max="100" value="50" step="1" aria-label="StereoVLM stereo versus monocular divider for Craft table" hidden>
+          <span class="pd-divider" aria-hidden="true"><span class="pd-grip">‹ ›</span></span>
+        </div><figcaption>StereoVLM</figcaption></figure>
+      </div>
+      <div class="pd-pair" data-scene="drawer" role="group" aria-labelledby="pd-name-drawer">
+        <h3 id="pd-name-drawer"><span class="scene-hash" aria-hidden="true">#</span>Open drawer</h3>
+        <figure><img src="assets/paired-depth/drawer-rgb.webp" width="648" height="307" loading="lazy" alt="Open drawer, left camera image"><figcaption>Left RGB image</figcaption></figure>
+        <figure><div class="pd-maps" data-compare="input">
+          <div class="pd-layer pd-right"><img class="pd-mono" src="assets/paired-depth/drawer-mono.webp" width="648" height="307" loading="lazy" alt="Open drawer, depth predicted from the left image alone"><span class="pd-label">Mono</span></div>
+          <div class="pd-layer pd-left"><img class="pd-stereo" src="assets/paired-depth/drawer-stereo.webp" width="648" height="307" loading="lazy" alt="Open drawer, depth predicted from the stereo pair"><span class="pd-label">Stereo</span></div>
+          <input class="pd-slider" type="range" min="0" max="100" value="50" step="1" aria-label="StereoVLM stereo versus monocular divider for Open drawer" hidden>
+          <span class="pd-divider" aria-hidden="true"><span class="pd-grip">‹ ›</span></span>
+        </div><figcaption>StereoVLM</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
 </section>
 <section class="article-section citation" id="citation" aria-labelledby="citation-title">
       <div class="reading">

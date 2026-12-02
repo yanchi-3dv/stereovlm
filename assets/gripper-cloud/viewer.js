@@ -1,0 +1,220 @@
+(() => {
+  const scenes = { gripper: window.gripperCloud, ...window.qualitativePointClouds };
+  for (const cloud of document.querySelectorAll('#qualitative .gc-cloud')) {
+    const data = scenes[cloud.dataset.scene];
+    if (data) initCloud(cloud, data);
+  }
+  const tabList = document.querySelector('#qualitative .gc-tabs');
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+  function selectTab(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      const entering = active && panel.hidden;
+      panel.hidden = !active;
+      if (entering) panel.dispatchEvent(new Event('sceneactivate'));
+    }
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', event => {
+      const target = {
+        ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      selectTab(tabs[target]);
+      tabs[target].focus();
+    });
+  }
+  function initCloud(cloud, data) {
+    const panels = Array.from(cloud.querySelectorAll('canvas'), canvas => ({
+      canvas, ctx: canvas.getContext('2d', {alpha: false}), camera: home(), pointers: new Map()
+    }));
+    if (panels.some(panel => !panel.ctx)) return;
+    const decode = value => Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
+    const rgb = decode(data.rgb);
+    const [fx,,cx] = data.K[0], [,fy,cy] = data.K[1];
+    const [x0,y0,x1,y1] = data.crop, cw = x1-x0, ch = y1-y0;
+    const models = {};
+    for (const [name, base64] of Object.entries(data.depth)) {
+      const bytes = decode(base64);
+      const count = bytes.length / 2;
+      const xyz = new Float32Array(3*count);
+      for (let i=0; i<count; i++) {
+        const z = (bytes[i*2] + 256*bytes[i*2+1]) / 1000;
+        const u = x0 + i%data.width * data.step;
+        const v = y0 + Math.floor(i/data.width) * data.step;
+        xyz.set([(u-cx)*z/fx, (v-cy)*z/fy, z], i*3);
+      }
+      models[name] = xyz;
+    }
+
+    function home() { return {yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0}; }
+    let frame = 0;
+    // The tabletop pivot lies where the fitted reference plane meets the optical axis.
+    const pivotZ = Number(cloud.dataset.tablePivotZ ?? data.pivotZ ?? .78);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let manual = false, visible = !window.IntersectionObserver;
+    const tablePitch = Number(cloud.dataset.tablePitch);
+    const showTableProfile = Number.isFinite(tablePitch);
+    const autoAxis = showTableProfile ? 'pitch' : 'yaw';
+    const cycleMs = 6000;
+    const yawAmplitude = 22 * Math.PI / 180;
+    let elapsed = 0, previousTime = null;
+    cloud.addEventListener('sceneactivate', () => {
+      manual = false;
+      elapsed = 0;
+      previousTime = null;
+      cloud.classList.remove('gc-inspected');
+      for (const panel of panels) {
+        panel.camera = home();
+        panel.pointers.clear();
+      }
+      redraw();
+    });
+    function takeControl() {
+      if (manual) return;
+      manual = true;
+      cloud.classList.add('gc-inspected');
+      for (const panel of panels) panel.camera = home();
+      redraw();
+      previousTime = null;
+    }
+    function paint(panel, model) {
+      const {canvas,ctx} = panel;
+      const {yaw,pitch,zoom,panX,panY} = panel.camera;
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const width = Math.round(canvas.clientWidth*ratio), height = Math.round(canvas.clientHeight*ratio);
+      if (!width || !height) return;
+      if (!panel.image || panel.image.width !== width || panel.image.height !== height) {
+        canvas.width = width; canvas.height = height;
+        panel.image = ctx.createImageData(width,height);
+        panel.colors = new Uint32Array(panel.image.data.buffer);
+        panel.distances = new Float32Array(width*height);
+      }
+      const {colors,distances} = panel;
+      colors.fill(0xff1c1916); distances.fill(Infinity);
+      const xyz = models[model];
+      const cosY=Math.cos(yaw), sinY=Math.sin(yaw), cosP=Math.cos(pitch), sinP=Math.sin(pitch);
+      const diameter=Math.max(1,Math.round(1+data.step*width/cw));
+      const radius=diameter>>1, tail=diameter-radius-1;
+      for (let j=0; j<xyz.length; j+=3) {
+        const z=xyz[j+2];
+        if (z<=0) continue;
+        const x=xyz[j], y=xyz[j+1], dz=z-pivotZ;
+        const turnedZ=-sinY*x+cosY*dz;
+        const viewZ=sinP*y+cosP*turnedZ+pivotZ;
+        if (viewZ<=.01) continue;
+        const px=Math.round((.5+panX+zoom*((fx*(cosY*x+sinY*dz)/viewZ+cx-x0)/cw-.5))*width);
+        const py=Math.round((.5+panY+zoom*((fy*(cosP*y-sinP*turnedZ)/viewZ+cy-y0)/ch-.5))*height);
+        if(px < -radius || px >= width+radius || py < -radius || py >= height+radius) continue;
+        const packed=(0xff000000 | rgb[j+2]<<16 | rgb[j+1]<<8 | rgb[j])>>>0;
+        for(let sy=Math.max(0,py-radius); sy<=Math.min(height-1,py+tail); sy++) {
+          for(let sx=Math.max(0,px-radius); sx<=Math.min(width-1,px+tail); sx++) {
+            const idx=sy*width+sx;
+            if(viewZ<distances[idx]) { distances[idx]=viewZ; colors[idx]=packed; }
+          }
+        }
+      }
+      ctx.putImageData(panel.image,0,0);
+    }
+    function redraw() {
+      if (frame || document.hidden) return;
+      frame = requestAnimationFrame(render);
+    }
+    function render(now) {
+      frame = 0;
+      if (document.hidden || cloud.hidden) { previousTime = null; return; }
+      const auto = visible && !manual && !motion.matches;
+      if (auto && previousTime !== null && now - previousTime < 32) { redraw(); return; }
+      if (auto) {
+        if (previousTime !== null) elapsed += Math.min(now - previousTime, 100);
+        let angle;
+        if (showTableProfile) {
+          // Ease from the camera view to the table profile, hold briefly, then return.
+          const phase = elapsed % cycleMs;
+          const progress = Math.min(1, Math.min(phase, cycleMs - phase) / 2600);
+          angle = tablePitch * (1 - Math.cos(Math.PI * progress)) / 2;
+        } else {
+          angle = yawAmplitude * Math.sin(2 * Math.PI * elapsed / cycleMs);
+        }
+        for (const panel of panels) panel.camera[autoAxis] = angle;
+      }
+      previousTime = auto ? now : null;
+      for (const panel of panels) paint(panel, panel.canvas.dataset.model);
+      if (auto) redraw();
+    }
+    function orbit(camera, dx, dy) {
+      camera.yaw += dx;
+      camera.pitch = Math.max(-1.5, Math.min(1.5, camera.pitch + dy));
+    }
+    function dolly(camera, factor) {
+      camera.zoom = Math.max(.3, Math.min(5, camera.zoom * factor));
+    }
+    for (const panel of panels) {
+      const {canvas,pointers} = panel;
+      canvas.addEventListener('pointerdown', e=>{
+        if (e.pointerType==='mouse' && ![0,1,2].includes(e.button)) return;
+        takeControl();
+        pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,button:e.button});
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', e=>{
+        const prev=pointers.get(e.pointerId);
+        if (!prev) return;
+        const dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+        const camera=panel.camera;
+        const other=[...pointers].find(([id])=>id!==e.pointerId);
+        if (other) {
+          const anchor=other[1];
+          const before=Math.hypot(prev.x-anchor.x,prev.y-anchor.y);
+          const after=Math.hypot(e.clientX-anchor.x,e.clientY-anchor.y);
+          if (before>1 && after>1) dolly(camera,after/before);
+          camera.panX+=dx/(2*canvas.clientWidth); camera.panY+=dy/(2*canvas.clientHeight);
+        } else if (prev.button===2 || e.shiftKey || e.ctrlKey || e.metaKey) {
+          camera.panX+=dx/canvas.clientWidth; camera.panY+=dy/canvas.clientHeight;
+        } else if (prev.button===1) {
+          dolly(camera,Math.exp(-dy*.01));
+        } else {
+          orbit(camera,dx*.008,-dy*.008);
+        }
+        prev.x=e.clientX; prev.y=e.clientY;
+        redraw();
+      });
+      const release=e=>pointers.delete(e.pointerId);
+      for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
+      canvas.addEventListener('contextmenu',e=>e.preventDefault());
+      canvas.addEventListener('wheel', e=>{
+        e.preventDefault(); takeControl();
+        const units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+        dolly(panel.camera,Math.exp(-e.deltaY*units*.0015)); redraw();
+      },{passive:false});
+      canvas.addEventListener('keydown',e=>{
+        const step={ArrowLeft:[-.06,0],ArrowRight:[.06,0],ArrowUp:[0,.06],ArrowDown:[0,-.06]}[e.key];
+        if(!step && !['+','=','-'].includes(e.key)) return;
+        e.preventDefault(); takeControl();
+        if(step) orbit(panel.camera,...step); else dolly(panel.camera,e.key==='-'?1/1.1:1.1);
+        redraw();
+      });
+    }
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) cloud.classList.add('gc-in-view');
+        previousTime = null;
+        if (visible) redraw();
+      }).observe(cloud);
+    }
+    document.addEventListener('visibilitychange', () => { previousTime = null; redraw(); });
+    motion.addEventListener('change', redraw);
+    redraw();
+    if(window.ResizeObserver) new ResizeObserver(redraw).observe(panels[0].canvas);
+    window.addEventListener('resize',redraw);
+  }
+})();

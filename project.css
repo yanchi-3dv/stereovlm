@@ -480,3 +480,9 @@
 /* Keep full-color paper comparisons readable in dark mode. */
 [data-theme=dark] #qualitative .paper-figure, [data-theme=dark] #single-view .paper-figure { background:#fff; }
 [data-theme=dark] #qualitative .paper-figure img, [data-theme=dark] #single-view .paper-figure img { mix-blend-mode:normal; display:block; }
+
+.scene-hash {
+  margin-inline-end: .16em;
+  color: var(--muted);
+  font-weight: 400;
+}
