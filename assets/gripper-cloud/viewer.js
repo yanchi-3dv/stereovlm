@@ -4,34 +4,34 @@
     const data = scenes[cloud.dataset.scene];
     if (data) initCloud(cloud, data);
   }
-  const tabList = document.querySelector('#qualitative .gc-tabs');
-  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
-  function selectTab(selected) {
-    for (const tab of tabs) {
-      const active = tab === selected;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-      const panel = document.getElementById(tab.getAttribute('aria-controls'));
-      const entering = active && panel.hidden;
-      panel.hidden = !active;
-      if (entering) panel.dispatchEvent(new Event('sceneactivate'));
-    }
+  const viewer = document.querySelector('#monocular-comparison');
+  const panels = Array.from(viewer.querySelectorAll('.gc-cloud'));
+  let current = panels.findIndex(panel => !panel.hidden);
+  const dots = Array.from(viewer.querySelectorAll('.gc-dots button'));
+  function selectScene(index) {
+    if (current === index) return;
+    dots[current].removeAttribute('aria-current');
+    panels[current].hidden = true;
+    current = index;
+    dots[current].setAttribute('aria-current', 'true');
+    const panel = panels[current];
+    panel.hidden = false;
+    panel.dispatchEvent(new Event('sceneactivate'));
   }
-  for (const [index, tab] of tabs.entries()) {
-    tab.addEventListener('click', () => selectTab(tab));
-    tab.addEventListener('keydown', event => {
-      const target = {
-        ArrowLeft: (index - 1 + tabs.length) % tabs.length,
-        ArrowRight: (index + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1
-      }[event.key];
-      if (target === undefined) return;
-      event.preventDefault();
-      selectTab(tabs[target]);
-      tabs[target].focus();
-    });
+  function changeScene(step) {
+    selectScene((current + step + panels.length) % panels.length);
   }
+  for (const dot of dots) {
+    const index = panels.findIndex(panel => panel.id === dot.getAttribute('aria-controls'));
+    dot.addEventListener('click', () => selectScene(index));
+  }
+  viewer.querySelector('.gc-prev').addEventListener('click', () => changeScene(-1));
+  viewer.querySelector('.gc-next').addEventListener('click', () => changeScene(1));
+  viewer.querySelector('.gc-navigation').addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    changeScene(event.key === 'ArrowRight' ? 1 : -1);
+  });
   function initCloud(cloud, data) {
     const panels = Array.from(cloud.querySelectorAll('canvas'), canvas => ({
       canvas, ctx: canvas.getContext('2d', {alpha: false}), camera: home(), pointers: new Map()
