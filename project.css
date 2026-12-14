@@ -63,27 +63,37 @@
 .hero-links a{
   display:inline-flex;
   align-items:center;
-  gap:6px;
-  padding:8px 18px;
+  gap:7px;
+  padding:8px 20px;
   border-radius:999px;
-  background:#27272a;
+  background:#363636;
   color:#ffffff;
-  font-size:14px;
+  font-size:15px;
   font-weight:500;
   transition:background .15s;
 }
 [data-theme=dark] .hero-links a{background:#27272a;color:#f4f4f5;border:1px solid #3f3f46}
 .hero-links a:hover{
   text-decoration:none;
-  background:#111111;
+  background:#24292e;
 }
 [data-theme=dark] .hero-links a:hover{background:#3f3f46}
 .hero-links a.resource-placeholder{
-  background:var(--soft);
-  color:var(--subtle);
+  background:#363636;
+  color:#ffffff;
+  opacity:.55;
   cursor:default;
 }
-.hero-links a.resource-placeholder:hover{background:var(--soft)}
+[data-theme=dark] .hero-links a.resource-placeholder{
+  background:#27272a;
+  color:#f4f4f5;
+  opacity:.5;
+}
+.hero-links a.resource-placeholder:hover{background:#363636}
+[data-theme=dark] .hero-links a.resource-placeholder:hover{background:#27272a}
+.hero-links a svg,.hero-links a img{flex:0 0 auto}
+.hero-links a svg{opacity:.95}
+.hero-links a img{width:17px;height:17px;display:block}
 
 /* Sections */
 .section{
