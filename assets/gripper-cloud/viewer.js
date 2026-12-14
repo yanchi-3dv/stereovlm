@@ -1,6 +1,6 @@
 (() => {
   const scenes = { gripper: window.gripperCloud, ...window.qualitativePointClouds };
-  for (const cloud of document.querySelectorAll('#qualitative .gc-cloud')) {
+  for (const cloud of document.querySelectorAll('#qualitative .gc-cloud, #depth-prediction .gc-cloud')) {
     const data = scenes[cloud.dataset.scene];
     if (data) initCloud(cloud, data);
   }
@@ -55,7 +55,7 @@
       models[name] = xyz;
     }
 
-    function home() { return {yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0}; }
+    function home() { return {yaw: 0, pitch: 0, panX: 0, panY: 0}; }
     let frame = 0;
     // The tabletop pivot lies where the fitted reference plane meets the optical axis.
     const pivotZ = Number(cloud.dataset.tablePivotZ ?? data.pivotZ ?? .78);
@@ -86,9 +86,21 @@
       redraw();
       previousTime = null;
     }
+    // Fitted annotation for DROID ep012459_ext1_f000076. Cover and page corners
+    // are in rectified left-camera metres, fitted to cover pixels and predicted depth.
+    const bookCorners = cloud.dataset.showBox === 'book' && data.case === 'ep012459_ext1_f000076' ? [
+      [0.024102, -0.048494, 0.794588],
+      [0.215248, -0.064355, 0.780097],
+      [0.208028, 0.025465, 0.586549],
+      [0.016882, 0.041325, 0.601040],
+      [0.027720, -0.017785, 0.808704],
+      [0.218866, -0.033645, 0.794213],
+      [0.211646, 0.056174, 0.600666],
+      [0.020500, 0.072035, 0.615156],
+    ] : null;
     function paint(panel, model) {
       const {canvas,ctx} = panel;
-      const {yaw,pitch,zoom,panX,panY} = panel.camera;
+      const {yaw,pitch,panX,panY} = panel.camera;
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       const width = Math.round(canvas.clientWidth*ratio), height = Math.round(canvas.clientHeight*ratio);
       if (!width || !height) return;
@@ -111,8 +123,8 @@
         const turnedZ=-sinY*x+cosY*dz;
         const viewZ=sinP*y+cosP*turnedZ+pivotZ;
         if (viewZ<=.01) continue;
-        const px=Math.round((.5+panX+zoom*((fx*(cosY*x+sinY*dz)/viewZ+cx-x0)/cw-.5))*width);
-        const py=Math.round((.5+panY+zoom*((fy*(cosP*y-sinP*turnedZ)/viewZ+cy-y0)/ch-.5))*height);
+        const px=Math.round((panX+(fx*(cosY*x+sinY*dz)/viewZ+cx-x0)/cw)*width);
+        const py=Math.round((panY+(fy*(cosP*y-sinP*turnedZ)/viewZ+cy-y0)/ch)*height);
         if(px < -radius || px >= width+radius || py < -radius || py >= height+radius) continue;
         const packed=(0xff000000 | rgb[j+2]<<16 | rgb[j+1]<<8 | rgb[j])>>>0;
         for(let sy=Math.max(0,py-radius); sy<=Math.min(height-1,py+tail); sy++) {
@@ -123,6 +135,56 @@
         }
       }
       ctx.putImageData(panel.image,0,0);
+      if (bookCorners) {
+        const proj = bookCorners.map(([x,y,z]) => {
+          const dz = z - pivotZ;
+          const turnedZ = -sinY*x + cosY*dz;
+          const viewZ = sinP*y + cosP*turnedZ + pivotZ;
+          if (viewZ <= .01) return null;
+          return {
+            x: (panX + (fx*(cosY*x + sinY*dz)/viewZ + cx - x0)/cw) * width,
+            y: (panY + (fy*(cosP*y - sinP*turnedZ)/viewZ + cy - y0)/ch) * height,
+            z: viewZ
+          };
+        });
+        if (proj.every(Boolean)) {
+          const edges = [
+            [0,1],[1,2],[2,3],[3,0],
+            [4,5],[5,6],[6,7],[7,4],
+            [0,4],[1,5],[2,6],[3,7]
+          ];
+          const sorted = edges.map(([a, b]) => ({
+            a: proj[a], b: proj[b], z: (proj[a].z + proj[b].z) * 0.5
+          })).sort((u, v) => v.z - u.z);
+          const zMid = sorted[Math.floor(sorted.length / 2)].z;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(proj[0].x, proj[0].y);
+          ctx.lineTo(proj[1].x, proj[1].y);
+          ctx.lineTo(proj[2].x, proj[2].y);
+          ctx.lineTo(proj[3].x, proj[3].y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(34, 211, 205, 0.09)';
+          ctx.fill();
+          for (const e of sorted) {
+            const front = e.z <= zMid;
+            ctx.beginPath();
+            ctx.setLineDash([]);
+            ctx.moveTo(e.a.x, e.a.y);
+            ctx.lineTo(e.b.x, e.b.y);
+            ctx.strokeStyle = 'rgba(8, 27, 35, 0.42)';
+            ctx.lineWidth = (front ? 2.3 : 1.6) * ratio;
+            ctx.stroke();
+            ctx.strokeStyle = front ? '#63e8df' : 'rgba(59, 196, 192, 0.70)';
+            ctx.lineWidth = (front ? 1.4 : 0.95) * ratio;
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+      }
     }
     function redraw() {
       if (frame || document.hidden) return;
@@ -154,13 +216,10 @@
       camera.yaw += dx;
       camera.pitch = Math.max(-1.5, Math.min(1.5, camera.pitch + dy));
     }
-    function dolly(camera, factor) {
-      camera.zoom = Math.max(.3, Math.min(5, camera.zoom * factor));
-    }
     for (const panel of panels) {
       const {canvas,pointers} = panel;
       canvas.addEventListener('pointerdown', e=>{
-        if (e.pointerType==='mouse' && ![0,1,2].includes(e.button)) return;
+        if (e.pointerType==='mouse' && ![0,2].includes(e.button)) return;
         takeControl();
         pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,button:e.button});
         canvas.setPointerCapture(e.pointerId);
@@ -170,17 +229,10 @@
         if (!prev) return;
         const dx=e.clientX-prev.x, dy=e.clientY-prev.y;
         const camera=panel.camera;
-        const other=[...pointers].find(([id])=>id!==e.pointerId);
-        if (other) {
-          const anchor=other[1];
-          const before=Math.hypot(prev.x-anchor.x,prev.y-anchor.y);
-          const after=Math.hypot(e.clientX-anchor.x,e.clientY-anchor.y);
-          if (before>1 && after>1) dolly(camera,after/before);
+        if (pointers.size > 1) {
           camera.panX+=dx/(2*canvas.clientWidth); camera.panY+=dy/(2*canvas.clientHeight);
         } else if (prev.button===2 || e.shiftKey || e.ctrlKey || e.metaKey) {
           camera.panX+=dx/canvas.clientWidth; camera.panY+=dy/canvas.clientHeight;
-        } else if (prev.button===1) {
-          dolly(camera,Math.exp(-dy*.01));
         } else {
           orbit(camera,dx*.008,-dy*.008);
         }
@@ -190,16 +242,11 @@
       const release=e=>pointers.delete(e.pointerId);
       for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,release);
       canvas.addEventListener('contextmenu',e=>e.preventDefault());
-      canvas.addEventListener('wheel', e=>{
-        e.preventDefault(); takeControl();
-        const units=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
-        dolly(panel.camera,Math.exp(-e.deltaY*units*.0015)); redraw();
-      },{passive:false});
       canvas.addEventListener('keydown',e=>{
         const step={ArrowLeft:[-.06,0],ArrowRight:[.06,0],ArrowUp:[0,.06],ArrowDown:[0,-.06]}[e.key];
-        if(!step && !['+','=','-'].includes(e.key)) return;
+        if (!step) return;
         e.preventDefault(); takeControl();
-        if(step) orbit(panel.camera,...step); else dolly(panel.camera,e.key==='-'?1/1.1:1.1);
+        orbit(panel.camera,...step);
         redraw();
       });
     }
